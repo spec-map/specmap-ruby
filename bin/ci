@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+bundle install --quiet
+bundle exec ruby -I spec/support -r e2e -e 'checkout = E2E.example_checkout; app = File.join(checkout, "examples", "rails_app"); system("docker", "compose", "up", "-d", "--wait", chdir: app) or abort("postgres did not start")'
+bundle exec rspec
+bin/ci-linux

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+IMAGE=${SPECMAP_LINUX_IMAGE:-ruby:4.0.10-bookworm}
+docker run --rm -v "$PWD":/source:ro "$IMAGE" sh -eu -c '
+  mkdir /tmp/build && cp -r /source/. /tmp/build && cd /tmp/build
+  gem build --quiet specmap.gemspec
+  GEM_HOME=/gems-ok gem install --local --no-document specmap-*.gem > /dev/null
+  GEM_HOME=/gems-ok GEM_PATH=/gems-ok ruby -rspecmap/probe -e "Specmap::Probe.print" | tee /dev/stderr | grep -q "\"native\":true"
+  mkdir /fakecc
+  printf "#!/bin/sh\nexit 1\n" > /fakecc/$(ruby -e "print RbConfig::CONFIG[%q(CC)].split.first")
+  chmod +x /fakecc/*
+  PATH=/fakecc:$PATH GEM_HOME=/gems-broken gem install --local --no-document specmap-*.gem > /dev/null
+  GEM_HOME=/gems-broken GEM_PATH=/gems-broken ruby -rspecmap/probe -e "Specmap::Probe.print" | tee /dev/stderr | grep -q "\"native\":false"
+'

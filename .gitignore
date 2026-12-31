@@ -1,0 +1,8 @@
+*.gem
+*.bundle
+*.so
+*.o
+tmp/
+vendor/
+.bundle/
+Gemfile.lock
